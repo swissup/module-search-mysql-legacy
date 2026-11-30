@@ -28,6 +28,13 @@ class TemporaryStorage
     const FIELD_SCORE = 'score';
 
     /**
+     * Upper bound on the rows materialised into the temporary table.
+     *
+     * Matches the Elasticsearch index.max_result_window default.
+     */
+    const DEFAULT_MAX_RESULT_WINDOW = 10000;
+
+    /**
      * @var \Magento\Framework\App\ResourceConnection
      */
     private $resource;
@@ -38,15 +45,23 @@ class TemporaryStorage
     private $config;
 
     /**
+     * @var int
+     */
+    private $maxResultWindow;
+
+    /**
      * @param \Magento\Framework\App\ResourceConnection $resource
      * @param DeploymentConfig|null $config
+     * @param int $maxResultWindow
      */
     public function __construct(
         \Magento\Framework\App\ResourceConnection $resource,
-        ?DeploymentConfig $config = null
+        ?DeploymentConfig $config = null,
+        int $maxResultWindow = self::DEFAULT_MAX_RESULT_WINDOW
     ) {
         $this->resource = $resource;
         $this->config = $config !== null ? $config : ObjectManager::getInstance()->get(DeploymentConfig::class);
+        $this->maxResultWindow = $maxResultWindow > 0 ? $maxResultWindow : self::DEFAULT_MAX_RESULT_WINDOW;
     }
 
     /**
@@ -116,9 +131,10 @@ class TemporaryStorage
         // Clone the select object to avoid unexpected side effects
         $clonedSelect = clone $select;
 
-        // Remove LIMIT to store all IDs
-        $clonedSelect->reset(\Magento\Framework\DB\Select::LIMIT_COUNT);
-        $clonedSelect->reset(\Magento\Framework\DB\Select::LIMIT_OFFSET);
+        // The outer collection paginates over this table, so the page offset must not be applied
+        // here. The row count still has to be bounded: the select is built from visitor input and
+        // its result set is only limited by the catalog size otherwise.
+        $clonedSelect->limit($this->maxResultWindow);
 
         $table = $this->createTemporaryTable();
         $this->getConnection()->query(
