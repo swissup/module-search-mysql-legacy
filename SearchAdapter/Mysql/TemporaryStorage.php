@@ -122,19 +122,29 @@ class TemporaryStorage
     /**
      * Store select results in temporary table.
      *
+     * The result window may only be applied to a select with a deterministic ORDER BY. Capping an
+     * unordered select would let MySQL return an arbitrary subset, dropping matches that the
+     * remaining match queries still have to join against.
+     *
      * @param Select $select
+     * @param bool $applyResultWindow
      * @return Table
      * @throws \Zend_Db_Exception
      */
-    public function storeDocumentsFromSelect(Select $select)
+    public function storeDocumentsFromSelect(Select $select, $applyResultWindow = false)
     {
         // Clone the select object to avoid unexpected side effects
         $clonedSelect = clone $select;
 
-        // The outer collection paginates over this table, so the page offset must not be applied
-        // here. The row count still has to be bounded: the select is built from visitor input and
-        // its result set is only limited by the catalog size otherwise.
-        $clonedSelect->limit($this->maxResultWindow);
+        if ($applyResultWindow) {
+            // The outer collection paginates over this table, so the page offset must not be
+            // applied here. The row count still has to be bounded: the select is built from
+            // visitor input and its result set is only limited by the catalog size otherwise.
+            $clonedSelect->limit($this->maxResultWindow);
+        } else {
+            $clonedSelect->reset(Select::LIMIT_COUNT);
+            $clonedSelect->reset(Select::LIMIT_OFFSET);
+        }
 
         $table = $this->createTemporaryTable();
         $this->getConnection()->query(

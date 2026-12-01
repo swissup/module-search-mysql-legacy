@@ -100,7 +100,7 @@ class Adapter implements AdapterInterface
         $query = $this->mapper->buildQuery($request);
 //        var_dump((string)$query);
         $temporaryStorage = $this->temporaryStorageFactory->create();
-        $table = $temporaryStorage->storeDocumentsFromSelect($query);
+        $table = $temporaryStorage->storeDocumentsFromSelect($query, true);
 
         $documents = $this->getDocuments($table);
 

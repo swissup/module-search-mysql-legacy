@@ -66,7 +66,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select);
+        $storage->storeDocumentsFromSelect($select, true);
 
         $this->assertSame(
             TemporaryStorage::DEFAULT_MAX_RESULT_WINDOW,
@@ -81,7 +81,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select);
+        $storage->storeDocumentsFromSelect($select, true);
 
         $this->assertEmpty(
             $this->storedSelect->getPart(Select::LIMIT_OFFSET),
@@ -94,7 +94,7 @@ class TemporaryStorageTest extends TestCase
         $storage = $this->createStorage();
         $select = $this->createSelect();
 
-        $storage->storeDocumentsFromSelect($select);
+        $storage->storeDocumentsFromSelect($select, true);
 
         $this->assertSame(
             TemporaryStorage::DEFAULT_MAX_RESULT_WINDOW,
@@ -108,7 +108,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select);
+        $storage->storeDocumentsFromSelect($select, true);
 
         $this->assertSame(50, $this->storedSelect->getPart(Select::LIMIT_COUNT));
     }
@@ -119,9 +119,36 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select);
+        $storage->storeDocumentsFromSelect($select, true);
 
         $this->assertSame(12, $select->getPart(Select::LIMIT_COUNT));
         $this->assertSame(24, $select->getPart(Select::LIMIT_OFFSET));
+    }
+
+    public function testUnorderedCallSiteIsLeftUnbounded(): void
+    {
+        $storage = $this->createStorage();
+        $select = $this->createSelect();
+
+        $storage->storeDocumentsFromSelect($select);
+
+        $this->assertEmpty(
+            $this->storedSelect->getPart(Select::LIMIT_COUNT),
+            'Mapper::addMatchQueries stores selects that carry no ORDER BY. A LIMIT on those lets '
+            . 'MySQL return an arbitrary subset, so the following match query joins against an '
+            . 'incomplete set of candidates.'
+        );
+    }
+
+    public function testUnorderedCallSiteStillDropsThePageLimit(): void
+    {
+        $storage = $this->createStorage();
+        $select = $this->createSelect();
+        $select->limit(12, 24);
+
+        $storage->storeDocumentsFromSelect($select);
+
+        $this->assertEmpty($this->storedSelect->getPart(Select::LIMIT_COUNT));
+        $this->assertEmpty($this->storedSelect->getPart(Select::LIMIT_OFFSET));
     }
 }
