@@ -151,4 +151,11 @@ class TemporaryStorageTest extends TestCase
         $this->assertEmpty($this->storedSelect->getPart(Select::LIMIT_COUNT));
         $this->assertEmpty($this->storedSelect->getPart(Select::LIMIT_OFFSET));
     }
+
+    public function testNonPositiveResultWindowIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->createStorage(0);
+    }
 }

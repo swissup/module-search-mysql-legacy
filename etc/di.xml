@@ -131,6 +131,12 @@
         <plugin name="categoryIdAggregation" type="Swissup\SearchMysqlLegacy\Model\Adapter\Mysql\Plugin\Aggregation\Category\DataProvider" />
     </type>
 
+    <type name="Swissup\SearchMysqlLegacy\SearchAdapter\Mysql\TemporaryStorage">
+        <arguments>
+            <argument name="maxResultWindow" xsi:type="const">Swissup\SearchMysqlLegacy\SearchAdapter\Mysql\TemporaryStorage::DEFAULT_MAX_RESULT_WINDOW</argument>
+        </arguments>
+    </type>
+
     <type name="Swissup\SearchMysqlLegacy\SearchAdapter\Mysql\Mapper">
         <arguments>
             <argument name="indexProviders" xsi:type="array">

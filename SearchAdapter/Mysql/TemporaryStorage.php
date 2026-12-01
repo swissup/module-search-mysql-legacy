@@ -53,15 +53,20 @@ class TemporaryStorage
      * @param \Magento\Framework\App\ResourceConnection $resource
      * @param DeploymentConfig|null $config
      * @param int $maxResultWindow
+     * @throws \InvalidArgumentException
      */
     public function __construct(
         \Magento\Framework\App\ResourceConnection $resource,
         ?DeploymentConfig $config = null,
         int $maxResultWindow = self::DEFAULT_MAX_RESULT_WINDOW
     ) {
+        if ($maxResultWindow <= 0) {
+            throw new \InvalidArgumentException('The result window must be a positive number of rows.');
+        }
+
         $this->resource = $resource;
         $this->config = $config !== null ? $config : ObjectManager::getInstance()->get(DeploymentConfig::class);
-        $this->maxResultWindow = $maxResultWindow > 0 ? $maxResultWindow : self::DEFAULT_MAX_RESULT_WINDOW;
+        $this->maxResultWindow = $maxResultWindow;
     }
 
     /**
