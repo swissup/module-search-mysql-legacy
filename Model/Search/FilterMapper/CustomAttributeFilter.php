@@ -102,7 +102,7 @@ class CustomAttributeFilter
             $optimizedSelectQuery = new \Zend_Db_Expr('(SELECT `entity_id`, `store_id`, `attribute_id`, `value`, `source_id` FROM '
                 . $this->resourceConnection->getTableName('catalog_product_index_eav')
                 . sprintf(
-                    ' WHERE `attribute_id`=%s AND `store_id`=%s )',
+                    ' WHERE `attribute_id`=%d AND `store_id`=%d )',
                     $attributeId,
                     (int) $this->storeManager->getStore()->getId()
                 )

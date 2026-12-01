@@ -20,8 +20,8 @@ use Swissup\SearchMysqlLegacy\Model\Search\FilterMapper\VisibilityFilter;
 
 /**
  * The derived table both filters join must stay valid under ONLY_FULL_GROUP_BY
- * and must keep one row per source_id, because the stock status join downstream
- * matches cataloginventory_stock_status.product_id on it.
+ * and must not collapse rows that differ by source_id, because the stock status
+ * join downstream matches cataloginventory_stock_status.product_id on it.
  */
 class EavIndexDerivedTableTest extends TestCase
 {
