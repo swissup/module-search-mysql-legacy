@@ -98,17 +98,16 @@ class CustomAttributeFilter
 
             $attributes[] = $attributeId;
 
-            /** FIX for magento search_tmp insert query hanging */
+            /** FIX for magento search_tmp insert query hanging: pre-filter the EAV index */
             $optimizedSelectQuery = new \Zend_Db_Expr('(SELECT `entity_id`, `store_id`, `attribute_id`, `value`, `source_id` FROM '
                 . $this->resourceConnection->getTableName('catalog_product_index_eav')
                 . sprintf(
-                    ' WHERE `attribute_id`=%s AND `store_id`=%s'
-                    . ' GROUP BY CONCAT(`entity_id`," ",`attribute_id`," ",`store_id`," ",`value`) )',
+                    ' WHERE `attribute_id`=%s AND `store_id`=%s )',
                     $attributeId,
-                    $this->storeManager->getStore()->getId()
+                    (int) $this->storeManager->getStore()->getId()
                 )
             );
-            
+
             $select->joinInner(
                 [$filterJoinAlias => $optimizedSelectQuery],
                 $this->conditionManager->combineQueries(
