@@ -24,7 +24,7 @@ class TemporaryStorageTest extends TestCase
      */
     private $storedSelect;
 
-    private function createStorage(int $maxResultWindow = null): TemporaryStorage
+    private function createStorage(?int $maxResultWindow = null): TemporaryStorage
     {
         $this->storedSelect = null;
 
@@ -152,10 +152,21 @@ class TemporaryStorageTest extends TestCase
         $this->assertEmpty($this->storedSelect->getPart(Select::LIMIT_OFFSET));
     }
 
-    public function testNonPositiveResultWindowIsRejected(): void
+    public static function nonPositiveWindowProvider(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-1],
+        ];
+    }
+
+    /**
+     * @dataProvider nonPositiveWindowProvider
+     */
+    public function testNonPositiveResultWindowIsRejected(int $maxResultWindow): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->createStorage(0);
+        $this->createStorage($maxResultWindow);
     }
 }

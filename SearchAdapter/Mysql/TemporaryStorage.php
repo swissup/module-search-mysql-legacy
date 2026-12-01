@@ -125,6 +125,16 @@ class TemporaryStorage
     }
 
     /**
+     * Upper bound on the rows a windowed call materialises.
+     *
+     * @return int
+     */
+    public function getMaxResultWindow(): int
+    {
+        return $this->maxResultWindow;
+    }
+
+    /**
      * Store select results in temporary table.
      *
      * The result window may only be applied to a select with a deterministic ORDER BY. Capping an
@@ -136,7 +146,7 @@ class TemporaryStorage
      * @return Table
      * @throws \Zend_Db_Exception
      */
-    public function storeDocumentsFromSelect(Select $select, $applyResultWindow = false)
+    public function storeDocumentsFromSelect(Select $select, bool $applyResultWindow = false)
     {
         // Clone the select object to avoid unexpected side effects
         $clonedSelect = clone $select;

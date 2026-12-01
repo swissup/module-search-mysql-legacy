@@ -108,7 +108,9 @@ class Adapter implements AdapterInterface
         $response = [
             'documents' => $documents,
             'aggregations' => $aggregations,
-            'total' => $this->getSize($query)
+            // The table holds at most one window of rows, so a larger total would advertise
+            // pages that cannot be served.
+            'total' => min($this->getSize($query), $temporaryStorage->getMaxResultWindow())
         ];
         return $this->responseFactory->create($response);
     }
