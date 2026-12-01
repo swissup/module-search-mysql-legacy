@@ -100,7 +100,7 @@ class Adapter implements AdapterInterface
         $query = $this->mapper->buildQuery($request);
 //        var_dump((string)$query);
         $temporaryStorage = $this->temporaryStorageFactory->create();
-        $table = $temporaryStorage->storeDocumentsFromSelect($query);
+        $table = $temporaryStorage->storeDocumentsFromSelect($query, true);
 
         $documents = $this->getDocuments($table);
 
@@ -108,7 +108,9 @@ class Adapter implements AdapterInterface
         $response = [
             'documents' => $documents,
             'aggregations' => $aggregations,
-            'total' => $this->getSize($query)
+            // The table holds at most one window of rows, so a larger total would advertise
+            // pages that cannot be served.
+            'total' => min($this->getSize($query), $temporaryStorage->getMaxResultWindow())
         ];
         return $this->responseFactory->create($response);
     }

@@ -28,6 +28,13 @@ class TemporaryStorage
     const FIELD_SCORE = 'score';
 
     /**
+     * Upper bound on the rows materialised into the temporary table.
+     *
+     * Matches the Elasticsearch index.max_result_window default.
+     */
+    const DEFAULT_MAX_RESULT_WINDOW = 10000;
+
+    /**
      * @var \Magento\Framework\App\ResourceConnection
      */
     private $resource;
@@ -38,15 +45,28 @@ class TemporaryStorage
     private $config;
 
     /**
+     * @var int
+     */
+    private $maxResultWindow;
+
+    /**
      * @param \Magento\Framework\App\ResourceConnection $resource
      * @param DeploymentConfig|null $config
+     * @param int $maxResultWindow
+     * @throws \InvalidArgumentException
      */
     public function __construct(
         \Magento\Framework\App\ResourceConnection $resource,
-        ?DeploymentConfig $config = null
+        ?DeploymentConfig $config = null,
+        int $maxResultWindow = self::DEFAULT_MAX_RESULT_WINDOW
     ) {
+        if ($maxResultWindow <= 0) {
+            throw new \InvalidArgumentException('The result window must be a positive number of rows.');
+        }
+
         $this->resource = $resource;
         $this->config = $config !== null ? $config : ObjectManager::getInstance()->get(DeploymentConfig::class);
+        $this->maxResultWindow = $maxResultWindow;
     }
 
     /**
@@ -105,20 +125,41 @@ class TemporaryStorage
     }
 
     /**
+     * Upper bound on the rows a windowed call materialises.
+     *
+     * @return int
+     */
+    public function getMaxResultWindow(): int
+    {
+        return $this->maxResultWindow;
+    }
+
+    /**
      * Store select results in temporary table.
      *
+     * The result window may only be applied to a select with a deterministic ORDER BY. Capping an
+     * unordered select would let MySQL return an arbitrary subset, dropping matches that the
+     * remaining match queries still have to join against.
+     *
      * @param Select $select
+     * @param bool $applyResultWindow
      * @return Table
      * @throws \Zend_Db_Exception
      */
-    public function storeDocumentsFromSelect(Select $select)
+    public function storeDocumentsFromSelect(Select $select, bool $applyResultWindow = false)
     {
         // Clone the select object to avoid unexpected side effects
         $clonedSelect = clone $select;
 
-        // Remove LIMIT to store all IDs
-        $clonedSelect->reset(\Magento\Framework\DB\Select::LIMIT_COUNT);
-        $clonedSelect->reset(\Magento\Framework\DB\Select::LIMIT_OFFSET);
+        if ($applyResultWindow) {
+            // The outer collection paginates over this table, so the page offset must not be
+            // applied here. The row count still has to be bounded: the select is built from
+            // visitor input and its result set is only limited by the catalog size otherwise.
+            $clonedSelect->limit($this->maxResultWindow);
+        } else {
+            $clonedSelect->reset(Select::LIMIT_COUNT);
+            $clonedSelect->reset(Select::LIMIT_OFFSET);
+        }
 
         $table = $this->createTemporaryTable();
         $this->getConnection()->query(
