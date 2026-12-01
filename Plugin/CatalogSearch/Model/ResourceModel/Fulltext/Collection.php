@@ -4,20 +4,23 @@ namespace Swissup\SearchMysqlLegacy\Plugin\CatalogSearch\Model\ResourceModel\Ful
 
 class Collection
 {
-    private const SEARCH_ENGINE_VALUE_PATH = 'catalog/search/engine';
+    private const SUPPORTED_ENGINES = ['mysql', 'lmysql'];
 
     /**
-     * @var \Magento\Framework\App\Config\ScopeConfigInterface
+     * @var \Magento\Framework\Search\EngineResolverInterface
      */
-    private $scopeConfig;
+    private $engineResolver;
 
     /**
-     * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfigInterface
+     * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfigInterface @deprecated unused
+     * @param \Magento\Framework\Search\EngineResolverInterface|null $engineResolver
      */
     public function __construct(
-        \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfigInterface
+        \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfigInterface,
+        ?\Magento\Framework\Search\EngineResolverInterface $engineResolver = null
     ) {
-        $this->scopeConfig = $scopeConfigInterface;
+        $this->engineResolver = $engineResolver ?: \Magento\Framework\App\ObjectManager::getInstance()
+            ->get(\Magento\Framework\Search\EngineResolverInterface::class);
     }
 
     /**
@@ -35,10 +38,12 @@ class Collection
     ) {
         $curPage = $subject->getCurPage();
         $pageSize = $subject->getPageSize();
-        $currentSearchEngine = $this->scopeConfig->getValue(self::SEARCH_ENGINE_VALUE_PATH);
-        if ($pageSize && ($currentSearchEngine === 'mysql'
-            || $currentSearchEngine === 'lmysql')
-        ) {
+
+        // EngineResolver falls back to the module's defaultEngine when catalog/search/engine names
+        // an engine that is no longer installed, so the stored value is not what serves the request.
+        $currentSearchEngine = $this->engineResolver->getCurrentSearchEngine();
+
+        if ($pageSize && in_array($currentSearchEngine, self::SUPPORTED_ENGINES, true)) {
             $subject->getSelect()->limitPage($curPage, $pageSize);
         }
 
