@@ -137,34 +137,59 @@ class TemporaryStorage
     /**
      * Store select results in temporary table.
      *
-     * The result window may only be applied to a select with a deterministic ORDER BY. Capping an
-     * unordered select would let MySQL return an arbitrary subset, dropping matches that the
-     * remaining match queries still have to join against.
-     *
      * @param Select $select
-     * @param bool $applyResultWindow
      * @return Table
      * @throws \Zend_Db_Exception
      */
-    public function storeDocumentsFromSelect(Select $select, bool $applyResultWindow = false)
+    public function storeDocumentsFromSelect(Select $select)
     {
         // Clone the select object to avoid unexpected side effects
         $clonedSelect = clone $select;
+        $clonedSelect->reset(Select::LIMIT_COUNT);
+        $clonedSelect->reset(Select::LIMIT_OFFSET);
 
-        if ($applyResultWindow) {
-            // The outer collection paginates over this table, so the page offset must not be
-            // applied here. The row count still has to be bounded: the select is built from
-            // visitor input and its result set is only limited by the catalog size otherwise.
-            $clonedSelect->limit($this->maxResultWindow);
-        } else {
-            $clonedSelect->reset(Select::LIMIT_COUNT);
-            $clonedSelect->reset(Select::LIMIT_OFFSET);
-        }
+        return $this->insertSelect($clonedSelect);
+    }
 
+    /**
+     * Store at most one result window of select results in temporary table.
+     *
+     * A separate method rather than a flag on storeDocumentsFromSelect(): an around plugin written
+     * against that signature calls $proceed($select), which would drop a flag and with it the bound.
+     *
+     * The caller must order the select. Capping an unordered one lets MySQL return an arbitrary
+     * subset, which is why Mapper::addMatchQueries() stores its intermediate selects unbounded -
+     * the remaining match queries still have to join against every candidate.
+     *
+     * @param Select $select
+     * @return Table
+     * @throws \Zend_Db_Exception
+     */
+    public function storeDocumentsFromSelectWithinResultWindow(Select $select)
+    {
+        // The outer collection paginates over this table, so the page offset must not be applied
+        // here. The row count still has to be bounded: the select is built from visitor input and
+        // its result set is only limited by the catalog size otherwise.
+        $clonedSelect = clone $select;
+        $clonedSelect->limit($this->maxResultWindow);
+
+        return $this->insertSelect($clonedSelect);
+    }
+
+    /**
+     * Materialise a select into a new temporary table.
+     *
+     * @param Select $select
+     * @return Table
+     * @throws \Zend_Db_Exception
+     */
+    private function insertSelect(Select $select)
+    {
         $table = $this->createTemporaryTable();
         $this->getConnection()->query(
-            $this->getConnection()->insertFromSelect($clonedSelect, $table->getName())
+            $this->getConnection()->insertFromSelect($select, $table->getName())
         );
+
         return $table;
     }
 

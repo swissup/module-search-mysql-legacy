@@ -66,7 +66,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select, true);
+        $storage->storeDocumentsFromSelectWithinResultWindow($select);
 
         $this->assertSame(
             TemporaryStorage::DEFAULT_MAX_RESULT_WINDOW,
@@ -81,7 +81,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select, true);
+        $storage->storeDocumentsFromSelectWithinResultWindow($select);
 
         $this->assertEmpty(
             $this->storedSelect->getPart(Select::LIMIT_OFFSET),
@@ -94,7 +94,7 @@ class TemporaryStorageTest extends TestCase
         $storage = $this->createStorage();
         $select = $this->createSelect();
 
-        $storage->storeDocumentsFromSelect($select, true);
+        $storage->storeDocumentsFromSelectWithinResultWindow($select);
 
         $this->assertSame(
             TemporaryStorage::DEFAULT_MAX_RESULT_WINDOW,
@@ -108,7 +108,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select, true);
+        $storage->storeDocumentsFromSelectWithinResultWindow($select);
 
         $this->assertSame(50, $this->storedSelect->getPart(Select::LIMIT_COUNT));
     }
@@ -119,7 +119,7 @@ class TemporaryStorageTest extends TestCase
         $select = $this->createSelect();
         $select->limit(12, 24);
 
-        $storage->storeDocumentsFromSelect($select, true);
+        $storage->storeDocumentsFromSelectWithinResultWindow($select);
 
         $this->assertSame(12, $select->getPart(Select::LIMIT_COUNT));
         $this->assertSame(24, $select->getPart(Select::LIMIT_OFFSET));
@@ -168,5 +168,23 @@ class TemporaryStorageTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->createStorage($maxResultWindow);
+    }
+
+    public function testNeitherStoreMethodTakesAnOmittableArgument(): void
+    {
+        $methods = ['storeDocumentsFromSelect', 'storeDocumentsFromSelectWithinResultWindow'];
+
+        foreach ($methods as $method) {
+            $this->assertSame(
+                1,
+                (new \ReflectionMethod(TemporaryStorage::class, $method))->getNumberOfParameters(),
+                sprintf(
+                    'An around plugin forwards the arguments it was written against: $proceed($select). '
+                    . 'A second argument on %s() would fall back to its default on that call and '
+                    . 'silently change what the caller asked for.',
+                    $method
+                )
+            );
+        }
     }
 }

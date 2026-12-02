@@ -400,6 +400,11 @@ class Mapper
     /**
      * Add match queries to select.
      *
+     * The selects stored here carry no ORDER BY - buildQuery() adds it once every match query
+     * has been joined. They must use the unbounded storeDocumentsFromSelect(): a LIMIT on an
+     * unordered select lets MySQL return an arbitrary subset, and the remaining match queries
+     * still have to join against every candidate.
+     *
      * @param RequestInterface $request
      * @param Select $select
      * @param IndexBuilderInterface $indexBuilder

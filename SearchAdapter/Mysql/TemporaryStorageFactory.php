@@ -37,11 +37,21 @@ class TemporaryStorageFactory
      *
      * @param ObjectManagerInterface $objectManager
      * @param string $instanceName
+     * @throws \InvalidArgumentException
      */
     public function __construct(
         ObjectManagerInterface $objectManager,
         $instanceName = \Swissup\SearchMysqlLegacy\SearchAdapter\Mysql\TemporaryStorage::class
     ) {
+        if (!is_a($instanceName, TemporaryStorage::class, true)) {
+            throw new \InvalidArgumentException(sprintf(
+                '%s must extend %s: Adapter::query() calls '
+                . 'storeDocumentsFromSelectWithinResultWindow() on what this factory creates.',
+                $instanceName,
+                TemporaryStorage::class
+            ));
+        }
+
         $this->objectManager = $objectManager;
         $this->instanceName = $instanceName;
     }
