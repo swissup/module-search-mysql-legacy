@@ -48,7 +48,9 @@ class AdapterTotalTest extends TestCase
         );
 
         $storage = $this->createMock(TemporaryStorage::class);
-        $storage->method('storeDocumentsFromSelect')->willReturn($this->createMock(Table::class));
+        $storage->method('storeDocumentsFromSelectWithinResultWindow')
+            ->willReturn($this->createMock(Table::class));
+        $storage->expects($this->never())->method('storeDocumentsFromSelect');
         $storage->method('getMaxResultWindow')->willReturn($maxResultWindow);
 
         $storageFactory = $this->createMock(TemporaryStorageFactory::class);
